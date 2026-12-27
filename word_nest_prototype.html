@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f1e8">
+<title>Word Nest — Crossword</title>
+<style>
+:root{--bg:#f6f2e9;--paper:#fffdf8;--ink:#26352d;--sage:#78917b;--sage2:#dce7d9;--gold:#e9c978;--muted:#778078;--line:#e6e0d4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,"Avenir Next",system-ui,sans-serif}
+.app{max-width:560px;margin:auto;min-height:100vh;padding:20px 17px 32px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.brand{font-size:23px;font-weight:850;letter-spacing:-.7px}.brand span{color:var(--sage)}
+.pill{background:var(--paper);border:1px solid var(--line);padding:8px 12px;border-radius:99px;font-size:13px;color:var(--muted)}
+h1{font-size:25px;margin:4px 0}.sub{color:var(--muted);font-size:14px;margin:4px 0 17px}
+.progress{height:7px;background:#e7e2d8;border-radius:20px;overflow:hidden;margin:12px 0 18px}.bar{height:100%;background:var(--sage);width:20%;transition:width .2s}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:16px;margin:13px 0;box-shadow:0 4px 15px #493b1710}
+.sectiontop{display:flex;justify-content:space-between;align-items:center;font-weight:750;font-size:14px;margin-bottom:12px}
+.tag{font-size:11px;color:#637767;background:var(--sage2);padding:5px 9px;border-radius:99px}
+.clues{display:grid;gap:9px}
+.clue{display:flex;align-items:center;gap:11px;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:#fffefa;min-height:54px}
+.clue.done{background:#f0f5ee;border-color:#cbdac9}
+.num{font-size:12px;color:var(--sage);font-weight:800;width:19px;flex-shrink:0}
+.cluetext{font-size:13px;flex:1;line-height:1.3}
+.slots{display:flex;gap:3px;flex-wrap:nowrap}
+.slot{width:17px;height:23px;border-bottom:2px solid #aab5a7;display:grid;place-items:center;font-size:12px;font-weight:800}
+.done .slot{border-color:#8ba58b;color:#42664a}
+.wheelwrap{display:flex;flex-direction:column;align-items:center;padding:8px 0 2px}
+.current{height:29px;font-size:20px;font-weight:800;letter-spacing:4px;color:#526b55;margin-bottom:8px}
+.wheel{width:238px;height:214px;position:relative;touch-action:manipulation}
+.letter{position:absolute;width:54px;height:54px;border-radius:50%;border:0;background:var(--sage2);color:#344b39;font-size:22px;font-weight:850;box-shadow:0 3px 0 #bdcdbb;cursor:pointer;transform:translate(-50%,-50%)}
+.letter:active{transform:translate(-50%,-47%);background:#c8d9c6}
+.actions{display:flex;gap:8px;justify-content:center;margin-top:9px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer}
+.action{border:1px solid var(--line);background:#fffdf8;color:var(--ink);padding:10px 14px;border-radius:12px;font-weight:700;font-size:13px}
+.primary{background:var(--sage);border-color:var(--sage);color:white}
+.message{min-height:22px;text-align:center;color:var(--muted);font-size:13px;margin-top:10px}
+.bottom{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.bottom button{flex:1}
+.notice{font-size:11px;color:var(--muted);text-align:center;line-height:1.5;margin-top:18px}
+.modal{position:fixed;inset:0;background:#17221dcc;display:none;align-items:center;justify-content:center;padding:22px}
+.modalbox{background:var(--paper);border-radius:22px;padding:24px;max-width:360px;text-align:center}
+.modalbox h2{margin:0 0 8px}.modalbox p{color:var(--muted);font-size:14px;line-height:1.5}
+@media(max-width:380px){.slot{width:14px}.wheel{transform:scale(.92);margin:-8px 0}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand">word <span>nest</span> ✿</div><div class="pill" id="coins">✦ 0 points</div></header>
+<h1 id="levelTitle">Level 1</h1><div class="sub" id="theme">A little warm-up</div>
+<div class="progress"><div class="bar" id="progress"></div></div>
+<div class="card">
+ <div class="sectiontop"><span>Crossword clues</span><span class="tag" id="count">0 / 0 found</span></div>
+ <div class="clues" id="clues"></div>
+</div>
+<div class="card">
+ <div class="sectiontop"><span>Build a word</span><span class="tag">Tap letters</span></div>
+ <div class="wheelwrap">
+  <div class="current" id="current" aria-live="polite"></div>
+  <div class="wheel" id="wheel"></div>
+  <div class="actions">
+   <button class="action" id="shuffle">↻ Shuffle</button>
+   <button class="action" id="clear">Clear</button>
+   <button class="action primary" id="submit">Enter word</button>
+  </div>
+  <div class="message" id="message" aria-live="polite">Use the letters to answer a clue.</div>
+ </div>
+</div>
+<div class="bottom">
+ <button class="action" id="hint">✧ Hint (−3 points)</button>
+ <button class="action primary" id="next" disabled>Next level →</button>
+</div>
+<div class="notice">A tiny playable prototype. Your progress is saved on this device in this browser.</div>
+</div>
+<div class="modal" id="modal"><div class="modalbox"><h2>Level complete! ✨</h2><p id="modaltext">You solved every clue.</p><button class="action primary" id="continue">Keep playing</button></div></div>
+<script>
+const levels=[
+ {name:"A little warm-up",letters:"ARST",words:[["STAR","A tiny point of light in the night sky"],["RATS","Small rodents (plural)"],["ART","Painting, music, and other creative work"],["TAR","A sticky black road material"],["SAT","Past tense of sit"]]},
+ {name:"Around the house",letters:"AELNP",words:[["PLANE","A vehicle that flies"],["PANEL","A flat section or control board"],["PANEL","A group chosen to discuss a topic"],["LEAN","To rest at an angle"],["PLAN","A set of steps for doing something"],["PANE","A single sheet of glass in a window"]]},
+ {name:"Out in nature",letters:"ENOST",words:[["STONE","A small piece of rock"],["NOTES","Short written reminders (plural)"],["TONE","The quality or sound of a voice"],["NEST","A bird's home"],["ONES","The number after zero (plural)"]]},
+ {name:"Garden paths",letters:"ADEGNR",words:[["GARDEN","A place where flowers or vegetables grow"],["DANGER","The possibility of harm"],["RANGED","Varied or stretched across a span"],["GEAR","Equipment used for an activity"],["READ","To look at and understand words"],["NEAR","Not far away"]]},
+ {name:"Mixed-up letters",letters:"EILNST",words:[["LISTEN","Pay attention to sound"],["SILENT","Making no sound"],["ENLIST","To sign up for a cause or service"],["Tinsel","Shiny decoration often used on trees"],["INLET","A small opening of water connected to a larger body"],["TILE","A flat piece used on floors or walls"]]}
+];
+let level=0,found=new Set(),picked=[],points=0,usedHint=false;
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem("wordnest_progress",JSON.stringify({level,points,found:[...found]}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("wordnest_progress")||"null");if(s&&s.level>=0&&s.level<levels.length){level=s.level;points=s.points||0;found=new Set(s.found||[])}}catch(e){}}
+function render(){
+ const L=levels[level];$("levelTitle").textContent="Level "+(level+1);$("theme").textContent=L.name;
+ $("coins").textContent="✦ "+points+" points";$("progress").style.width=((level+(found.size/L.words.length))/levels.length*100)+"%";
+ $("count").textContent=found.size+" / "+L.words.length+" found";
+ $("clues").innerHTML="";
+ L.words.forEach((w,i)=>{const done=found.has(i),d=document.createElement("div");d.className="clue"+(done?" done":"");
+ d.innerHTML='<span class="num">'+(i+1)+'</span><span class="cluetext">'+w[1]+'</span><span class="slots">'+Array.from({length:w[0].length},(_,j)=>'<span class="slot">'+(done?w[0][j].toUpperCase():"")+'</span>').join("")+'</span>';$("clues").appendChild(d)});
+ makeWheel();$("next").disabled=found.size!==L.words.length||level===levels.length-1;
+ $("next").textContent=level===levels.length-1?"All levels complete":"Next level →";$("message").textContent=found.size===L.words.length?"Beautiful work — you solved them all!":"Use the letters to answer a clue.";picked=[];showPicked();save();
+}
+function makeWheel(){const box=$("wheel");box.innerHTML="";const letters=levels[level].letters.split("");const cx=119,cy=105,rx=91,ry=76;
+ letters.forEach((ch,i)=>{const angle=(-Math.PI/2)+(2*Math.PI*i/letters.length);const b=document.createElement("button");b.className="letter";b.textContent=ch;b.style.left=(cx+Math.cos(angle)*rx)+"px";b.style.top=(cy+Math.sin(angle)*ry)+"px";b.onclick=()=>{picked.push(ch);showPicked()};box.appendChild(b)})}
+function showPicked(){$("current").textContent=picked.join("")}
+function clear(){picked=[];showPicked()}
+$("clear").onclick=clear;
+$("shuffle").onclick=()=>{const L=levels[level];const a=L.letters.split("").sort(()=>Math.random()-.5);$("wheel").innerHTML="";const cx=119,cy=105,rx=91,ry=76;a.forEach((ch,i)=>{const angle=(-Math.PI/2)+(2*Math.PI*i/a.length);const b=document.createElement("button");b.className="letter";b.textContent=ch;b.style.left=(cx+Math.cos(angle)*rx)+"px";b.style.top=(cy+Math.sin(angle)*ry)+"px";b.onclick=()=>{picked.push(ch);showPicked()};$("wheel").appendChild(b)})};
+$("submit").onclick=()=>{const word=picked.join("").toUpperCase();if(!word){$("message").textContent="Tap a few letters first.";return}
+ const L=levels[level],idx=L.words.findIndex((w,i)=>w[0].toUpperCase()===word&&!found.has(i));
+ if(idx>=0){found.add(idx);points+=usedHint?1:5;usedHint=false;$("message").textContent="Correct! +"+(usedHint?1:5)+" points";render();if(found.size===L.words.length){$("modaltext").textContent="You earned "+points+" points. Ready for the next set?";$("modal").style.display="flex"}}
+ else if(L.words.some((w,i)=>w[0].toUpperCase()===word&&found.has(i)))$("message").textContent="You already found that word!";
+ else $("message").textContent="Not one of the clue answers yet — try again!";
+ clear();
+};
+$("hint").onclick=()=>{const i=levels[level].words.findIndex((w,i)=>!found.has(i));if(i<0)return;$("message").textContent="Hint: "+levels[level].words[i][1]+" ("+levels[level].words[i][0].length+" letters).";points=Math.max(0,points-3);usedHint=true;$("coins").textContent="✦ "+points+" points";save()};
+$("next").onclick=()=>{if(found.size===levels[level].words.length&&level<levels.length-1){level++;found=new Set();usedHint=false;render()}};
+$("continue").onclick=()=>{$("modal").style.display="none";if(found.size===levels[level].words.length&&level<levels.length-1){level++;found=new Set();render()}};
+load();render();
+</script>
+</body></html>
